@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpiNyt – Löydä koulutuksesi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🎓</span>
+        <span class="logo-text">OpiNyt</span>
+      </div>
+      <nav class="header-nav">
+        <a href="#" class="nav-link">Etusivu</a>
+        <a href="#" class="nav-link">Tietoa palvelusta</a>
+        <a href="#" class="nav-link">Yhteystiedot</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <main>
+    <section class="hero">
+      <div class="hero-inner">
+        <h1 class="hero-title">Mitä haluaisit oppia<br><span class="accent">juuri nyt?</span></h1>
+        <p class="hero-sub">Löydä sopiva koulutus suomalaisista ja virolaisista yliopistoista, avoimista yliopistoista, ammattikorkeakouluista, kesäyliopistoista, kansanopistoista ja kansalaisopistoista.</p>
+
+        <!-- SEARCH MODE TABS -->
+        <div class="search-tabs" role="tablist">
+          <button class="tab-btn active" id="tab-text" role="tab" aria-selected="true" onclick="switchTab('text')">
+            <span class="tab-icon">🔍</span> Vapaa haku
+          </button>
+          <button class="tab-btn" id="tab-themes" role="tab" aria-selected="false" onclick="switchTab('themes')">
+            <span class="tab-icon">🏷️</span> Haku teemoilla
+          </button>
+        </div>
+
+        <!-- FREE TEXT SEARCH PANEL -->
+        <div class="search-panel" id="panel-text">
+          <div class="text-search-wrap">
+            <input
+              type="text"
+              id="text-query"
+              class="text-input"
+              placeholder="esim. tekoäly, johtaminen, kestävä kehitys…"
+              autocomplete="off"
+              onkeydown="if(event.key==='Enter') doSearch()"
+            />
+            <button class="search-btn" onclick="doSearch()">Etsi koulutuksia</button>
+          </div>
+        </div>
+
+        <!-- THEME SEARCH PANEL -->
+        <div class="search-panel hidden" id="panel-themes">
+          <p class="theme-hint">Valitse 1–3 teemaa</p>
+          <div class="theme-grid" id="theme-grid">
+            <!-- Themes are rendered by JS -->
+          </div>
+          <button class="search-btn theme-search-btn" onclick="doSearch()">Etsi koulutuksia</button>
+        </div>
+
+        <!-- FILTERS -->
+        <div class="filters-bar">
+          <div class="filter-group">
+            <label class="filter-label" for="filter-country">Maa</label>
+            <select id="filter-country" class="filter-select">
+              <option value="">Kaikki</option>
+              <option value="fi">🇫🇮 Suomi</option>
+              <option value="ee">🇪🇪 Viro</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label" for="filter-duration">Kesto</label>
+            <select id="filter-duration" class="filter-select">
+              <option value="">Kaikki</option>
+              <option value="lt1">Alle 1 vrk</option>
+              <option value="1-2">1–2 vrk</option>
+              <option value="3-7">3–7 vrk</option>
+              <option value="gt7">Yli 7 vrk</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label" for="filter-format">Koulutusmuoto</label>
+            <select id="filter-format" class="filter-select">
+              <option value="">Kaikki</option>
+              <option value="online">Verkkokoulutus</option>
+              <option value="inperson">Lähikoulutus</option>
+              <option value="hybrid">Hybridikoulutus</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label" for="filter-price">Hinta</label>
+            <select id="filter-price" class="filter-select">
+              <option value="">Kaikki</option>
+              <option value="free">Maksuton</option>
+              <option value="paid">Maksullinen</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS SECTION -->
+    <section class="results-section" id="results-section" style="display:none">
+      <div class="results-inner">
+        <div class="results-header">
+          <h2 class="results-title" id="results-title">Hakutulokset</h2>
+          <span class="results-count" id="results-count"></span>
+        </div>
+        <div class="results-list" id="results-list"></div>
+        <div class="load-more-wrap" id="load-more-wrap" style="display:none">
+          <button class="load-more-btn" onclick="loadMore()">Näytä lisää tuloksia</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- EMPTY STATE -->
+    <section class="empty-state" id="empty-state" style="display:none">
+      <div class="empty-inner">
+        <div class="empty-icon">🔎</div>
+        <h3>Ei hakutuloksia</h3>
+        <p>Kokeile eri hakusanoja tai muuta suodattimia.</p>
+      </div>
+    </section>
+
+    <!-- INFO SECTION -->
+    <section class="info-section">
+      <div class="info-inner">
+        <h2 class="info-title">Mistä koulutuksia etsitään?</h2>
+        <div class="provider-grid">
+          <div class="provider-card">
+            <div class="provider-icon">🏛️</div>
+            <h3>Yliopistot</h3>
+            <p>Suomen ja Viron yliopistot, avoimet yliopistot sekä Summer School -ohjelmat</p>
+          </div>
+          <div class="provider-card">
+            <div class="provider-icon">🎓</div>
+            <h3>Ammattikorkeakoulut</h3>
+            <p>AMK-täydennyskoulutukset ja erikoistumisopinnot</p>
+          </div>
+          <div class="provider-card">
+            <div class="provider-icon">☀️</div>
+            <h3>Kesäyliopistot</h3>
+            <p>Kesäyliopistojen kurssit ja lyhytkoulutukset ympäri Suomen</p>
+          </div>
+          <div class="provider-card">
+            <div class="provider-icon">📚</div>
+            <h3>Kansalais- ja kansanopistot</h3>
+            <p>Kansalaisopistojen ja kansanopistojen monipuolinen kurssitarjonta</p>
+          </div>
+          <div class="provider-card">
+            <div class="provider-icon">💡</div>
+            <h3>Hankewebinaarit</h3>
+            <p>EU- ja kansallisten hankkeiden ilmaiset webinaarit ja koulutustapahtumat</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-copy">© 2026 OpiNyt · Palvelu on prototyyppi – tiedot ovat esimerkkidataa</p>
+      <p class="footer-sub">Hakudata kattaa Suomen ja Viron koulutustarjonnan</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
