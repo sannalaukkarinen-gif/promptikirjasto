@@ -5,9 +5,16 @@
 -- arviot, ja lisää sen jälkeen 8 mallipromptia (yksi per kategoria) ilman
 -- tähtiarvioita. Tarkoitettu kirjaston alkutilaksi pilottivaiheessa.
 
--- 1) Tyhjennä vanha mockup-data
-delete from public.ratings;
-delete from public.prompts;
+-- 1) Tyhjennä vanha mockup-data (ohita, jos tauluja ei ole vielä luotu)
+do $$
+begin
+  if to_regclass('public.ratings') is not null then
+    delete from public.ratings;
+  end if;
+  if to_regclass('public.prompts') is not null then
+    delete from public.prompts;
+  end if;
+end $$;
 
 -- 2) Lisää mallipromptit (yksi per kategoria)
 insert into public.prompts (id, title, description, content, category, risk_class, target_groups, language, author, created_at) values
