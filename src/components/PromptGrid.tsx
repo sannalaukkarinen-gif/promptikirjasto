@@ -1,4 +1,4 @@
-import { ArrowUpCircle, ChevronDown } from 'lucide-react';
+import { ArrowUpCircle, ChevronDown, Loader2 } from 'lucide-react';
 import { useTranslation } from '../i18n/LanguageProvider';
 import type { Prompt, Rating } from '../data/types';
 import { PromptCard } from './PromptCard';
@@ -7,19 +7,17 @@ type SortMode = 'popular' | 'newest' | 'title';
 
 type Props = {
   prompts: Prompt[];
+  loading: boolean;
+  error: string | null;
   sort: SortMode;
   onSortChange: (sort: SortMode) => void;
-  onRate: (id: string, rating: Rating) => void;
-  onDelete: (id: string) => void;
+  onRate: (id: string, rating: Rating) => void | Promise<void>;
   onReset: () => void;
   gridRef?: React.RefObject<HTMLDivElement | null>;
 };
 
-export function PromptGrid({ prompts, sort, onSortChange, onRate, onDelete, onReset, gridRef }: Props) {
+export function PromptGrid({ prompts, loading, error, sort, onSortChange, onRate, onReset, gridRef }: Props) {
   const { t } = useTranslation();
-
-  const sortLabel =
-    sort === 'popular' ? t('grid.sort.popular') : sort === 'newest' ? t('grid.sort.newest') : t('grid.sort.title');
 
   return (
     <section className="mb-12 sm:mb-16" ref={gridRef}>
@@ -33,7 +31,6 @@ export function PromptGrid({ prompts, sort, onSortChange, onRate, onDelete, onRe
             value={sort}
             onChange={(e) => onSortChange(e.target.value as SortMode)}
             className="appearance-none flex items-center gap-2 pl-10 pr-10 py-2 bg-surface-low rounded-xl text-sm font-medium hover:bg-surface-highest transition-colors cursor-pointer"
-            aria-label={sortLabel}
           >
             <option value="popular">{t('grid.sort.popular')}</option>
             <option value="newest">{t('grid.sort.newest')}</option>
@@ -44,7 +41,16 @@ export function PromptGrid({ prompts, sort, onSortChange, onRate, onDelete, onRe
         </div>
       </div>
 
-      {prompts.length === 0 ? (
+      {loading && prompts.length === 0 ? (
+        <div className="bg-surface-lowest rounded-[24px] p-10 flex items-center justify-center text-on-surface/60">
+          <Loader2 className="animate-spin mr-2" size={18} />
+          <span>Ladataan…</span>
+        </div>
+      ) : error ? (
+        <div className="bg-[#ffebee] text-[#c62828] rounded-[24px] p-6 text-sm">
+          <strong>Virhe tietokannan kanssa:</strong> {error}
+        </div>
+      ) : prompts.length === 0 ? (
         <div className="bg-surface-lowest rounded-[24px] p-10 text-center">
           <p className="text-on-surface/60 mb-4">{t('grid.empty')}</p>
           <button
@@ -58,7 +64,7 @@ export function PromptGrid({ prompts, sort, onSortChange, onRate, onDelete, onRe
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
           {prompts.map((prompt) => (
-            <PromptCard key={prompt.id} prompt={prompt} onRate={onRate} onDelete={onDelete} />
+            <PromptCard key={prompt.id} prompt={prompt} onRate={onRate} />
           ))}
         </div>
       )}

@@ -1,18 +1,55 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { repository } from './repository';
-import type { NewPromptInput, Rating } from './types';
+import type { NewPromptInput, Prompt, Rating } from './types';
+
+type State = {
+  prompts: Prompt[];
+  loading: boolean;
+  error: string | null;
+};
 
 export function usePrompts() {
-  const prompts = useSyncExternalStore(
-    (listener) => repository.subscribe(listener),
-    () => repository.list(),
-    () => repository.list(),
+  const [state, setState] = useState<State>({ prompts: [], loading: true, error: null });
+
+  const refresh = useCallback(async () => {
+    try {
+      const data = await repository.list();
+      setState({ prompts: data, loading: false, error: null });
+    } catch (e) {
+      setState((prev) => ({
+        prompts: prev.prompts,
+        loading: false,
+        error: e instanceof Error ? e.message : 'Tuntematon virhe',
+      }));
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const create = useCallback(
+    async (input: NewPromptInput) => {
+      await repository.create(input);
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const addRating = useCallback(
+    async (id: string, rating: Rating) => {
+      await repository.addRating(id, rating);
+      await refresh();
+    },
+    [refresh],
   );
 
   return {
-    prompts,
-    create: (input: NewPromptInput) => repository.create(input),
-    remove: (id: string) => repository.remove(id),
-    addRating: (id: string, rating: Rating) => repository.addRating(id, rating),
+    prompts: state.prompts,
+    loading: state.loading,
+    error: state.error,
+    create,
+    addRating,
+    refresh,
   };
 }

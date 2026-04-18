@@ -19,7 +19,7 @@ type Props = {
     targetGroups: TargetGroup[];
     language: 'fi' | 'en' | 'sv';
     author?: string;
-  }) => void;
+  }) => void | Promise<void>;
 };
 
 export const CreatePromptForm = forwardRef<HTMLDivElement, Props>(function CreatePromptForm(
@@ -56,7 +56,7 @@ export const CreatePromptForm = forwardRef<HTMLDivElement, Props>(function Creat
     setTargetGroups([]);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!title || !description || !content || category === EMPTY_CATEGORY || targetGroups.length === 0) {
       setFeedback({ type: 'error', message: t('form.errorFields') });
       return;
@@ -65,15 +65,15 @@ export const CreatePromptForm = forwardRef<HTMLDivElement, Props>(function Creat
     setIsSubmitting(true);
     setFeedback(null);
 
-    window.setTimeout(() => {
-      const result = moderatePrompt({ title, description, content, category });
-      if (!result.ok) {
-        setFeedback({ type: 'error', message: `${t('form.errorModeration')} ${result.reason}` });
-        setIsSubmitting(false);
-        return;
-      }
+    const result = moderatePrompt({ title, description, content, category });
+    if (!result.ok) {
+      setFeedback({ type: 'error', message: `${t('form.errorModeration')} ${result.reason}` });
+      setIsSubmitting(false);
+      return;
+    }
 
-      onCreate({
+    try {
+      await onCreate({
         title,
         description,
         content,
@@ -82,11 +82,14 @@ export const CreatePromptForm = forwardRef<HTMLDivElement, Props>(function Creat
         targetGroups,
         language: lang,
       });
-
       setFeedback({ type: 'success', message: t('form.success') });
       reset();
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Tuntematon virhe';
+      setFeedback({ type: 'error', message });
+    } finally {
       setIsSubmitting(false);
-    }, 250);
+    }
   };
 
   return (

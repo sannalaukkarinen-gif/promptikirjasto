@@ -13,7 +13,7 @@ type Tab = 'collections' | 'latest' | 'popular';
 type SortMode = 'popular' | 'newest' | 'title';
 
 export default function App() {
-  const { prompts, create, remove, addRating } = usePrompts();
+  const { prompts, loading, error, create, addRating } = usePrompts();
 
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('collections');
@@ -106,10 +106,11 @@ export default function App() {
             <HeroFeature newCount={newCount} onBrowse={scrollToGrid} />
             <PromptGrid
               prompts={filtered}
+              loading={loading}
+              error={error}
               sort={sort}
               onSortChange={setSort}
               onRate={addRating}
-              onDelete={remove}
               onReset={resetFilters}
               gridRef={gridRef}
             />

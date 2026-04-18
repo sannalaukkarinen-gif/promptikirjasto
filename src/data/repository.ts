@@ -1,144 +1,106 @@
-import { computeAverage, type NewPromptInput, type Prompt, type Rating } from './types';
-import { SEED_PROMPTS } from './seedPrompts';
+import { supabase } from './supabaseClient';
+import { computeAverage, type Language, type NewPromptInput, type Prompt, type Rating, type RiskClass, type TargetGroup, type Category } from './types';
 
 /**
- * Repository abstraction: swap this implementation to move from LocalStorage
- * to Supabase/Postgres without touching the UI.
- *
- * Contract:
- *   list(): Prompt[]
- *   create(input): Prompt
- *   remove(id): void            // only local prompts
- *   addRating(id, rating): Prompt
+ * Repository abstraction. Currently backed by Supabase (shared Postgres
+ * database). Anyone using the app reads/writes the same data.
  */
 export type PromptRepository = {
-  list(): Prompt[];
-  create(input: NewPromptInput): Prompt;
-  remove(id: string): void;
-  addRating(id: string, rating: Rating): Prompt | null;
-  subscribe(listener: () => void): () => void;
+  list(): Promise<Prompt[]>;
+  create(input: NewPromptInput): Promise<Prompt>;
+  addRating(id: string, rating: Rating): Promise<void>;
 };
 
-const STORAGE_KEY = 'promptlib.db.v1';
-const RATINGS_KEY = 'promptlib.ratings.v1';
-
-type LocalState = {
-  prompts: Prompt[];
+type PromptRow = {
+  id: string;
+  title: string;
+  description: string;
+  content: string;
+  category: Category;
+  risk_class: RiskClass;
+  target_groups: TargetGroup[];
+  language: Language;
+  author: string | null;
+  created_at: string;
+  ratings: { rating: number }[] | null;
 };
 
-type RatingsOverlay = Record<string, Rating[]>;
-
-function safeParse<T>(value: string | null, fallback: T): T {
-  if (!value) return fallback;
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-function loadLocal(): LocalState {
-  if (typeof window === 'undefined') return { prompts: [] };
-  return safeParse<LocalState>(window.localStorage.getItem(STORAGE_KEY), { prompts: [] });
-}
-
-function saveLocal(state: LocalState) {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (e) {
-    // eslint-disable-next-line no-console
-    console.warn('LocalStorage write failed (prompts):', e);
-  }
-}
-
-function loadRatings(): RatingsOverlay {
-  if (typeof window === 'undefined') return {};
-  return safeParse<RatingsOverlay>(window.localStorage.getItem(RATINGS_KEY), {});
-}
-
-function saveRatings(overlay: RatingsOverlay) {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(RATINGS_KEY, JSON.stringify(overlay));
-  } catch (e) {
-    // eslint-disable-next-line no-console
-    console.warn('LocalStorage write failed (ratings):', e);
-  }
-}
-
-function applyRatingsOverlay(prompt: Prompt, overlay: RatingsOverlay): Prompt {
-  const extra = overlay[prompt.id] ?? [];
-  if (extra.length === 0) return prompt;
-  const merged = [...prompt.ratings, ...extra];
+function rowToPrompt(row: PromptRow): Prompt {
+  const ratings = (row.ratings ?? []).map((r) => r.rating as Rating);
   return {
-    ...prompt,
-    ratings: merged,
-    ratingCount: merged.length,
-    ratingAverage: computeAverage(merged),
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    content: row.content,
+    category: row.category,
+    riskClass: row.risk_class,
+    targetGroups: row.target_groups,
+    language: row.language,
+    author: row.author ?? undefined,
+    createdAt: row.created_at.slice(0, 10),
+    source: 'seed',
+    ratings,
+    ratingAverage: computeAverage(ratings),
+    ratingCount: ratings.length,
   };
 }
 
-class LocalStorageRepository implements PromptRepository {
-  private listeners = new Set<() => void>();
-  private cachedSnapshot: Prompt[] | null = null;
+class SupabaseRepository implements PromptRepository {
+  async list(): Promise<Prompt[]> {
+    const { data, error } = await supabase
+      .from('prompts')
+      .select('id,title,description,content,category,risk_class,target_groups,language,author,created_at,ratings(rating)')
+      .order('created_at', { ascending: false });
 
-  private notify() {
-    this.cachedSnapshot = null;
-    this.listeners.forEach((l) => l());
+    if (error) {
+      // eslint-disable-next-line no-console
+      console.error('Supabase list error:', error);
+      throw new Error(error.message);
+    }
+
+    return (data as unknown as PromptRow[]).map(rowToPrompt);
   }
 
-  list(): Prompt[] {
-    if (this.cachedSnapshot) return this.cachedSnapshot;
-    const { prompts } = loadLocal();
-    const overlay = loadRatings();
-    this.cachedSnapshot = [...SEED_PROMPTS, ...prompts].map((p) => applyRatingsOverlay(p, overlay));
-    return this.cachedSnapshot;
-  }
-
-  create(input: NewPromptInput): Prompt {
-    const now = new Date();
-    const id = `local-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
-    const prompt: Prompt = {
-      ...input,
+  async create(input: NewPromptInput): Promise<Prompt> {
+    const id = `p-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const row = {
       id,
-      ratings: [],
-      ratingAverage: 0,
-      ratingCount: 0,
-      createdAt: now.toISOString().slice(0, 10),
-      source: 'local',
+      title: input.title,
+      description: input.description,
+      content: input.content,
+      category: input.category,
+      risk_class: input.riskClass,
+      target_groups: input.targetGroups,
+      language: input.language,
+      author: input.author ?? null,
     };
-    const state = loadLocal();
-    state.prompts = [prompt, ...state.prompts];
-    saveLocal(state);
-    this.notify();
-    return prompt;
+
+    const { data, error } = await supabase
+      .from('prompts')
+      .insert(row)
+      .select('id,title,description,content,category,risk_class,target_groups,language,author,created_at,ratings(rating)')
+      .single();
+
+    if (error) {
+      // eslint-disable-next-line no-console
+      console.error('Supabase insert error:', error);
+      throw new Error(error.message);
+    }
+
+    return rowToPrompt(data as unknown as PromptRow);
   }
 
-  remove(id: string): void {
-    const state = loadLocal();
-    state.prompts = state.prompts.filter((p) => p.id !== id);
-    saveLocal(state);
-    const overlay = loadRatings();
-    delete overlay[id];
-    saveRatings(overlay);
-    this.notify();
-  }
-
-  addRating(id: string, rating: Rating): Prompt | null {
-    const overlay = loadRatings();
-    overlay[id] = [...(overlay[id] ?? []), rating];
-    saveRatings(overlay);
-    this.notify();
-    return this.list().find((p) => p.id === id) ?? null;
-  }
-
-  subscribe(listener: () => void): () => void {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
+  async addRating(id: string, rating: Rating): Promise<void> {
+    const { error } = await supabase.from('ratings').insert({
+      prompt_id: id,
+      rating,
+    });
+    if (error) {
+      // eslint-disable-next-line no-console
+      console.error('Supabase rating error:', error);
+      throw new Error(error.message);
+    }
   }
 }
 
-export const repository: PromptRepository = new LocalStorageRepository();
+export const repository: PromptRepository = new SupabaseRepository();

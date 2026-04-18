@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Download, Copy, Check, Trash2, Type, Users, CheckSquare, Video, Calendar, Code,
+  Download, Copy, Check, Type, Users, CheckSquare, Video, Calendar, Code,
   Heart, BookOpen,
 } from 'lucide-react';
 import type { Category, Prompt, Rating } from '../data/types';
@@ -22,11 +22,10 @@ const CATEGORY_ICONS: Record<Category, React.ReactNode> = {
 
 type Props = {
   prompt: Prompt;
-  onRate: (id: string, rating: Rating) => void;
-  onDelete: (id: string) => void;
+  onRate: (id: string, rating: Rating) => void | Promise<void>;
 };
 
-export function PromptCard({ prompt, onRate, onDelete }: Props) {
+export function PromptCard({ prompt, onRate }: Props) {
   const { t, lang } = useTranslation();
   const [isHovered, setIsHovered] = useState(false);
   const [flash, setFlash] = useState(false);
@@ -74,11 +73,6 @@ export function PromptCard({ prompt, onRate, onDelete }: Props) {
             {t(`categories.${prompt.category}` as const)}
           </span>
           <RiskBadge risk={prompt.riskClass} lang={lang} />
-          {prompt.source === 'local' && (
-            <span className="px-2.5 py-1 bg-secondary-container text-[10px] font-bold uppercase tracking-wider rounded-lg text-on-tertiary-fixed">
-              {t('card.local')}
-            </span>
-          )}
         </div>
       </div>
 
@@ -135,18 +129,6 @@ export function PromptCard({ prompt, onRate, onDelete }: Props) {
             </span>
             <Download size={16} className="group-hover/btn:-translate-y-0.5 transition-transform" />
           </button>
-
-          {prompt.source === 'local' && (
-            <button
-              type="button"
-              onClick={() => onDelete(prompt.id)}
-              className="text-on-surface/50 hover:text-[#8a1f1f] text-xs sm:text-sm flex items-center gap-1.5"
-              aria-label={t('card.delete')}
-            >
-              <Trash2 size={16} />
-              <span className="hidden sm:inline">{t('card.delete')}</span>
-            </button>
-          )}
         </div>
       </div>
     </article>
