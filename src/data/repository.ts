@@ -71,15 +71,19 @@ function applyRatingsOverlay(prompt: Prompt, overlay: RatingsOverlay): Prompt {
 
 class LocalStorageRepository implements PromptRepository {
   private listeners = new Set<() => void>();
+  private cachedSnapshot: Prompt[] | null = null;
 
   private notify() {
+    this.cachedSnapshot = null;
     this.listeners.forEach((l) => l());
   }
 
   list(): Prompt[] {
+    if (this.cachedSnapshot) return this.cachedSnapshot;
     const { prompts } = loadLocal();
     const overlay = loadRatings();
-    return [...SEED_PROMPTS, ...prompts].map((p) => applyRatingsOverlay(p, overlay));
+    this.cachedSnapshot = [...SEED_PROMPTS, ...prompts].map((p) => applyRatingsOverlay(p, overlay));
+    return this.cachedSnapshot;
   }
 
   create(input: NewPromptInput): Prompt {
