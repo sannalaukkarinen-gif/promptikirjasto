@@ -13,8 +13,12 @@ const STORAGE_KEY = 'promptlib.language';
 
 function detectInitial(): Language {
   if (typeof window === 'undefined') return 'fi';
-  const saved = window.localStorage.getItem(STORAGE_KEY);
-  if (saved === 'fi' || saved === 'en' || saved === 'sv') return saved;
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved === 'fi' || saved === 'en' || saved === 'sv') return saved;
+  } catch {
+    /* ignore */
+  }
   const nav = window.navigator.language.slice(0, 2).toLowerCase();
   if (nav === 'en') return 'en';
   if (nav === 'sv') return 'sv';
@@ -26,7 +30,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    window.localStorage.setItem(STORAGE_KEY, lang);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, lang);
+    } catch {
+      /* ignore: storage may be full or unavailable */
+    }
   }, [lang]);
 
   const setLang = useCallback((next: Language) => setLangState(next), []);

@@ -44,7 +44,12 @@ function loadLocal(): LocalState {
 
 function saveLocal(state: LocalState) {
   if (typeof window === 'undefined') return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.warn('LocalStorage write failed (prompts):', e);
+  }
 }
 
 function loadRatings(): RatingsOverlay {
@@ -54,7 +59,12 @@ function loadRatings(): RatingsOverlay {
 
 function saveRatings(overlay: RatingsOverlay) {
   if (typeof window === 'undefined') return;
-  window.localStorage.setItem(RATINGS_KEY, JSON.stringify(overlay));
+  try {
+    window.localStorage.setItem(RATINGS_KEY, JSON.stringify(overlay));
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.warn('LocalStorage write failed (ratings):', e);
+  }
 }
 
 function applyRatingsOverlay(prompt: Prompt, overlay: RatingsOverlay): Prompt {
