@@ -20,7 +20,7 @@ export const fi = {
   'nav.menu': 'Valikko',
   'nav.close': 'Sulje',
 
-  'top.title': 'Ammatillinen\nAI-arkkitehti',
+  'top.title': 'Opetusalan\npromptikirjasto',
   'top.tabs.collections': 'Kokoelmat',
   'top.tabs.latest': 'Uusimmat',
   'top.tabs.popular': 'Suosituimmat',
@@ -126,7 +126,7 @@ export const en: Record<keyof typeof fi, string> = {
   'nav.menu': 'Menu',
   'nav.close': 'Close',
 
-  'top.title': 'Vocational\nAI Architect',
+  'top.title': 'Education\nPrompt Library',
   'top.tabs.collections': 'Collections',
   'top.tabs.latest': 'Latest',
   'top.tabs.popular': 'Popular',
@@ -232,7 +232,7 @@ export const sv: Record<keyof typeof fi, string> = {
   'nav.menu': 'Meny',
   'nav.close': 'Stäng',
 
-  'top.title': 'Yrkesutbildningens\nAI-arkitekt',
+  'top.title': 'Utbildningens\npromptbibliotek',
   'top.tabs.collections': 'Samlingar',
   'top.tabs.latest': 'Senaste',
   'top.tabs.popular': 'Populäraste',
