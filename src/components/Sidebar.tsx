@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import {
   ArrowUpCircle, Heart, Calendar, Users, Type, CheckSquare, Video, Code,
-  Settings, HelpCircle, Plus, X,
+  Plus, X,
 } from 'lucide-react';
 import { useTranslation } from '../i18n/LanguageProvider';
 import type { TranslationKey } from '../i18n/translations';
@@ -106,7 +106,7 @@ export function Sidebar({ selectedCategory, onSelectCategory, onAddPrompt, mobil
           })}
         </nav>
 
-        <div className="px-4 mt-6 space-y-4">
+        <div className="px-4 mt-6">
           <button
             type="button"
             onClick={() => { onAddPrompt(); onCloseMobile(); }}
@@ -115,23 +115,6 @@ export function Sidebar({ selectedCategory, onSelectCategory, onAddPrompt, mobil
             <Plus size={18} />
             <span>{t('nav.addPrompt')}</span>
           </button>
-
-          <div className="space-y-1">
-            <button
-              type="button"
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-on-surface/70 hover:bg-surface hover:text-on-surface transition-colors text-left"
-            >
-              <Settings size={18} />
-              <span className="text-sm">{t('nav.settings')}</span>
-            </button>
-            <button
-              type="button"
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-on-surface/70 hover:bg-surface hover:text-on-surface transition-colors text-left"
-            >
-              <HelpCircle size={18} />
-              <span className="text-sm">{t('nav.help')}</span>
-            </button>
-          </div>
         </div>
       </aside>
     </>

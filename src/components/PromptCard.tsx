@@ -103,7 +103,11 @@ export function PromptCard({ prompt, onRate }: Props) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 mt-auto pt-3 border-t-0">
-        <span className="text-xs text-on-surface/50">{t('card.added')}: {dateLabel}</span>
+        <span className="text-xs text-on-surface/50">
+          {t('card.added')}: {dateLabel}
+          <span className="mx-1.5">·</span>
+          <span className="uppercase tracking-wider font-semibold">{prompt.language}</span>
+        </span>
 
         <div className="flex items-center gap-3 flex-wrap">
           <button
